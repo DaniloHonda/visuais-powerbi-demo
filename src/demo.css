@@ -281,6 +281,9 @@ button { font: inherit; }
 @media (max-width: 760px) {
   .pv-layout { grid-template-columns: minmax(0, 1fr); padding: 14px; gap: 14px; }
   .pv-canvas { padding: 12px; }
+  /* No celular o visual mantém a largura de um relatório e o canvas rola para o lado,
+     em vez de espremer barras e colunas (o código do visual não muda). */
+  .pv-canvas:not(.pv-canvas--livre) > .pv-host { min-width: 540px; }
   .pv-abas { flex-direction: row; overflow-x: auto; position: static; padding-bottom: 4px; }
   .pv-aba { white-space: nowrap; border-left: 0; border-bottom: 3px solid transparent; border-radius: 7px 7px 0 0; }
   .pv-aba[aria-selected="true"] { border-left: 0; border-bottom-color: var(--realce); }
