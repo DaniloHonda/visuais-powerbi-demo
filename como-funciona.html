@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visuais para Power BI · Como funciona</title>
+<meta name="description" content="Deep dive: uma biblioteca de 16 visuais personalizados para Power BI em TypeScript e como a demonstração roda o mesmo código fora do Power BI.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%230f6f76'/><rect x='3' y='8' width='2.5' height='5' fill='white'/><rect x='6.8' y='5' width='2.5' height='8' fill='white'/><rect x='10.6' y='3' width='2.5' height='10' fill='white'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+  :root {
+    --paper: #F7F6F2; --card: #FFFFFF; --ink: #16201F; --ink-2: #4E5B5A; --mu: #8A9594; --rule: #E2E0D8;
+    --teal: #0F6F76; --teal-2: #0B5157; --teal-soft: #DCEDEC; --red: #C2493F;
+    --serif: 'Instrument Serif', Georgia, serif; --sans: 'Instrument Sans', system-ui, sans-serif; --mono: 'JetBrains Mono', Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink-2); font-family: var(--sans); font-size: 17.5px; line-height: 1.7; -webkit-font-smoothing: antialiased; }
+  img { display: block; max-width: 100%; height: auto; }
+  a { color: var(--teal); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+  .col { max-width: 660px; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: 400; color: var(--ink); margin: 0; letter-spacing: -0.01em; }
+  h2 { font-size: clamp(38px, 5vw, 56px); line-height: 1.02; margin-bottom: 22px; }
+  h2 em, h1 em { color: var(--teal); }
+  h3 { font-size: 28px; line-height: 1.15; margin-bottom: 12px; }
+  p { margin: 0 0 18px; }
+  strong { color: var(--ink); font-weight: 600; }
+  code { font-family: var(--mono); font-size: .82em; color: var(--teal-2); background: var(--teal-soft); padding: 1px 6px; border-radius: 4px; }
+
+  .nav { display: flex; justify-content: space-between; padding-top: 24px; padding-bottom: 24px; font-size: 14.5px; }
+  .nav a { color: var(--ink-2); text-decoration: none; }
+  .nav a:hover { color: var(--ink); }
+
+  header.hero { padding-top: 48px; padding-bottom: 56px; display: grid; grid-template-columns: 1fr; gap: 28px 64px; align-items: end; }
+  @media (min-width: 960px) { header.hero { grid-template-columns: 1.3fr 1fr; } }
+  @media (max-width: 640px) { .window .bar span { display: none; } }
+  .hero h1 { font-size: clamp(54px, 7.6vw, 104px); line-height: .95; letter-spacing: -0.025em; }
+  .hero .side p { font-size: 18px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 999px; font-weight: 600; font-size: 15px; text-decoration: none; border: 1px solid var(--ink); color: var(--ink); }
+  .btn.pri { background: var(--ink); color: var(--paper); }
+  .btn:hover { background: var(--teal); border-color: var(--teal); color: #fff; }
+
+  /* janela */
+  .window { border-radius: 14px; background: var(--card); box-shadow: 0 1px 0 var(--rule), 0 30px 70px -30px rgba(22,32,31,.35), 0 0 0 1px var(--rule); overflow: hidden; }
+  .window .bar { display: flex; align-items: center; gap: 7px; padding: 12px 16px; border-bottom: 1px solid var(--rule); background: #FBFAF7; }
+  .window .bar i { width: 11px; height: 11px; border-radius: 50%; background: #DAD7CE; }
+  .window .bar span { margin-left: 14px; font-family: var(--mono); font-size: 12px; color: var(--mu); }
+  .hero-shot { margin: 0 0 24px; }
+  .hero-shot figcaption, figure.shot figcaption { font-size: 14.5px; color: var(--mu); margin-top: 14px; }
+
+  section { padding: 104px 0; }
+  section + section { border-top: 1px solid var(--rule); }
+  .kick { font-family: var(--serif); font-style: italic; font-size: 22px; color: var(--teal); margin-bottom: 6px; }
+
+  /* galeria */
+  .feature { margin-top: 88px; }
+  .feature .txt { display: grid; grid-template-columns: 1fr; gap: 8px 56px; align-items: start; margin-bottom: 26px; }
+  @media (min-width: 900px) { .feature .txt { grid-template-columns: 80px 380px 1fr; } }
+  .feature .txt h3 { margin: 6px 0 0; }
+  .feature .txt p { font-size: 16.5px; margin: 6px 0 0; max-width: 56ch; }
+  .feature .txt .num { font-family: var(--serif); font-size: 64px; line-height: 1; color: var(--teal); }
+  figure.shot { margin: 0; }
+  figure.shot .frame { border-radius: 14px; background: var(--card); padding: 22px; box-shadow: 0 0 0 1px var(--rule), 0 24px 60px -34px rgba(22,32,31,.35); }
+  figure.shot.half { max-width: 900px; }
+  .also { margin-top: 80px; padding-top: 28px; border-top: 1px solid var(--rule); display: grid; grid-template-columns: 1fr; gap: 6px 48px; font-size: 15.5px; }
+  @media (min-width: 860px) { .also { grid-template-columns: repeat(3, 1fr); } }
+  .also div { padding: 6px 0; }
+  .also b { color: var(--ink); font-weight: 600; }
+
+  /* truque */
+  .trick { display: grid; grid-template-columns: 1fr; gap: 48px 72px; align-items: start; }
+  @media (min-width: 960px) { .trick { grid-template-columns: 1fr 1.25fr; } }
+  .contract { margin: 26px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+  .contract li { display: grid; grid-template-columns: 196px 1fr; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--rule); font-size: 15.5px; }
+  .contract li code { justify-self: start; align-self: start; }
+  .diagram { border-radius: 14px; background: var(--card); box-shadow: 0 0 0 1px var(--rule); padding: 22px; overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 540px; height: auto; }
+  .diagram figcaption { font-size: 14.5px; color: var(--mu); margin-top: 12px; }
+
+  /* peças */
+  .piece { display: grid; grid-template-columns: 1fr; gap: 28px 64px; padding: 56px 0; border-top: 1px solid var(--rule); }
+  .piece:first-of-type { border-top: 0; padding-top: 32px; }
+  @media (min-width: 960px) { .piece { grid-template-columns: 1fr 1.1fr; } }
+  .piece p { font-size: 16.5px; }
+  pre { margin: 0; border-radius: 12px; background: #142120; color: #D3DEDC; padding: 22px 24px; overflow-x: auto; font: 13px/1.7 var(--mono); font-variant-ligatures: none; }
+  pre .c { color: #6E8583; } pre .k { color: #E0A6D8; } pre .s { color: #E9C46A; } pre .f { color: #79D3CC; }
+  .note { margin-top: 18px; padding: 18px 22px; background: var(--teal-soft); border-radius: 12px; font-size: 15.5px; color: var(--teal-2); }
+  .note b { color: var(--teal-2); }
+
+  .choices { margin-top: 32px; display: grid; grid-template-columns: 1fr; gap: 0 56px; }
+  @media (min-width: 860px) { .choices { grid-template-columns: 1fr 1fr; } }
+  .choices div { padding: 22px 0; border-top: 1px solid var(--rule); font-size: 16px; }
+  .choices h3 { font-size: 24px; margin-bottom: 6px; }
+
+  footer { padding: 72px 0 88px; border-top: 1px solid var(--rule); font-size: 14.5px; color: var(--mu); }
+  footer .big { font-family: var(--serif); font-size: 34px; color: var(--ink); line-height: 1.15; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+
+<div class="wrap nav">
+  <a href="https://danilohonda.github.io/portifolio/">← Danilo Honda</a>
+  <a href="./">Abrir a demonstração →</a>
+</div>
+
+<header class="wrap hero">
+  <h1>Dezesseis visuais, <em>um</em> Power BI de mentira</h1>
+  <div class="side">
+    <p>Escrevi uma biblioteca de visuais personalizados em TypeScript que um time de People Analytics usa todo dia nos relatórios de recrutamento.</p>
+    <p>Os dados são de candidatos e não podem sair de lá. Então, para mostrar o trabalho, troquei o Power BI por um imitador e rodei o código original no navegador.</p>
+    <div class="btns">
+      <a class="btn pri" href="./">Mexer na demonstração</a>
+      <a class="btn" href="https://github.com/DaniloHonda/visuais-powerbi-demo">Código ↗</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <figure class="hero-shot">
+    <div class="window">
+      <div class="bar"><i></i><i></i><i></i><span>danilohonda.github.io/visuais-powerbi-demo</span></div>
+      <img src="img/demo.webp" width="2000" height="1406" alt="A página de demonstração com o visual de funil aberto, a lista dos 16 visuais à esquerda e o painel de formatação à direita">
+    </div>
+    <figcaption>A demonstração: o funil aberto, os 16 visuais na lateral e, embaixo, o painel de formatação e o registro do que o visual devolve ao relatório. Dados fictícios.</figcaption>
+  </figure>
+</div>
+
+<section>
+  <div class="wrap">
+    <div class="col">
+      <div class="kick">o que ela mostra</div>
+      <h2>Do número geral até <em>a pessoa</em></h2>
+      <p>Num relatório de recrutamento, as perguntas vêm sempre na mesma ordem: quantos entraram, onde eles param, quanto tempo cada etapa leva e, por fim, quem são. Cada visual responde a uma delas.</p>
+    </div>
+
+    <div class="feature">
+      <div class="txt">
+        <div class="num">1</div>
+        <h3>Onde o funil perde gente</h3>
+        <p>Cada etapa mostra o número, a fatia do total e quanto passou da etapa anterior. A segunda porcentagem é a que interessa na reunião: ela aponta o gargalo.</p>
+      </div>
+      <figure class="shot half"><div class="frame"><img src="img/funil.webp" width="2000" height="553" loading="lazy" alt="Funil com Triagem 420, Entrevista RH 267, Teste técnico 166, Entrevista gestor 109 e Proposta 76"></div></figure>
+    </div>
+
+    <div class="feature">
+      <div class="txt">
+        <div class="num">2</div>
+        <h3>Quanto tempo cada etapa leva</h3>
+        <p>A média engana quando poucos casos demoram muito. Por isso a tabela mostra a mediana, o tempo em que 90% já saíram e quantas aplicações abertas já passaram desse limite hoje.</p>
+      </div>
+      <figure class="shot"><div class="frame"><img src="img/sla.webp" width="2000" height="656" loading="lazy" alt="Tabela de SLA com tempo típico, faixa até o P90, base e casos acima do prazo por etapa"></div></figure>
+    </div>
+
+    <div class="feature">
+      <div class="txt">
+        <div class="num">3</div>
+        <h3>Onde as pessoas estão paradas</h3>
+        <p>Vaga por etapa, com a cor indicando volume. O contorno vermelho marca quem já está na proposta, para ninguém esquecer de fechar.</p>
+      </div>
+      <figure class="shot"><div class="frame"><img src="img/matriz.webp" width="2000" height="909" loading="lazy" alt="Matriz de calor com vagas nas linhas e etapas nas colunas"></div></figure>
+    </div>
+
+    <div class="feature">
+      <div class="txt">
+        <div class="num">4</div>
+        <h3>E quem são</h3>
+        <p>Qualquer número do relatório abre a lista nominal que o forma, com busca, situação e exportação em CSV. Os cálculos foram conferidos contra essa base: o card e a lista precisam bater.</p>
+      </div>
+      <figure class="shot"><div class="frame"><img src="img/nominal.webp" width="2000" height="1145" loading="lazy" alt="Tabela nominal com candidatos fictícios, situação e busca"></div></figure>
+    </div>
+
+    <div class="also">
+      <div><b>Filtros.</b> Segmentação, calendário de período com atalhos e organograma em árvore.</div>
+      <div><b>Metas.</b> Card de KPI com comparação de período e régua de consumo da meta.</div>
+      <div><b>Tendência.</b> Evolução no tempo, com troca de série e de granularidade.</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap trick">
+    <div>
+      <div class="kick">o truque</div>
+      <h2>O visual não sabe <em>quem</em> está do outro lado</h2>
+      <p>Um visual personalizado é uma classe que o Power BI instancia num iframe. Tudo o que ele conhece do mundo passa por um contrato pequeno:</p>
+      <ul class="contract">
+        <li><code>host</code><span>o objeto que sabe selecionar, filtrar, exportar e abrir janelas, entregue no construtor.</span></li>
+        <li><code>update()</code><span>chamado a cada mudança de dado, tamanho ou formatação, com o <code>dataView</code>.</span></li>
+        <li><code>select()</code><span>devolve ao relatório o que o usuário clicou.</span></li>
+        <li><code>applyJsonFilter()</code><span>pede ao relatório para filtrar a página inteira.</span></li>
+        <li><code>getFormattingModel()</code><span>descreve as opções do painel de formatação.</span></li>
+      </ul>
+      <p style="margin-top:24px">Se eu entregar um <code>host</code> e um <code>dataView</code> convincentes, o visual roda em qualquer lugar. Reescrever os 16 para a vitrine criaria uma segunda base de código, que logo ficaria diferente da original.</p>
+    </div>
+    <figure class="diagram" style="margin:0" role="img" aria-label="Diagrama: a base fictícia alimenta o host falso, que entrega o dataView ao código original do visual; o visual devolve seleções e filtros; o filtro corta a base e refaz todos os visuais.">
+      <svg viewBox="0 0 620 440" xmlns="http://www.w3.org/2000/svg">
+        <defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0F6F76"/></marker></defs>
+        <g font-family="Instrument Sans, sans-serif" font-size="15" fill="#4E5B5A">
+          <rect x="30" y="30" width="260" height="96" rx="12" fill="#F7F6F2" stroke="#E2E0D8"/>
+          <text x="52" y="66" font-family="Instrument Serif, serif" font-size="23" fill="#16201F">Base fictícia</text>
+          <text x="52" y="92">gerada com semente fixa:</text>
+          <text x="52" y="110">sempre os mesmos dados</text>
+
+          <rect x="30" y="190" width="260" height="170" rx="12" fill="#DCEDEC" stroke="#0F6F76"/>
+          <text x="52" y="226" font-family="Instrument Serif, serif" font-size="23" fill="#0B5157">Host falso</text>
+          <text x="52" y="254">monta o dataView</text>
+          <text x="52" y="276">seleção e menu de contexto</text>
+          <text x="52" y="298">filtro, CSV, janelas</text>
+          <text x="52" y="320">painel de formatação</text>
+          <text x="52" y="342">registro de cada chamada</text>
+
+          <rect x="370" y="190" width="220" height="170" rx="12" fill="#FFFFFF" stroke="#16201F"/>
+          <text x="392" y="226" font-family="Instrument Serif, serif" font-size="23" fill="#16201F">Visual original</text>
+          <text x="392" y="254">o mesmo TypeScript</text>
+          <text x="392" y="276">que vira .pbiviz</text>
+          <text x="392" y="298">nenhuma linha escrita</text>
+          <text x="392" y="320">para a demonstração</text>
+        </g>
+        <g fill="none" stroke="#0F6F76" stroke-width="1.6">
+          <path d="M160 126 L160 188" marker-end="url(#m)"/>
+          <path d="M290 240 L368 240" marker-end="url(#m)"/>
+          <path d="M368 310 L292 310" marker-end="url(#m)"/>
+          <path d="M30 330 C 2 330, 2 84, 28 84" marker-end="url(#m)" stroke-dasharray="4 5"/>
+        </g>
+        <g font-family="Instrument Serif, serif" font-style="italic" font-size="18" fill="#0F6F76">
+          <text x="300" y="230">update</text>
+          <text x="296" y="334">clique, filtro</text>
+          <text x="172" y="162">linhas</text>
+          <text x="30" y="396">o filtro volta para a base,</text>
+          <text x="30" y="416">e todos os visuais se refazem</text>
+        </g>
+      </svg>
+      <figcaption>Para o visual, nada mudou. Quem está do outro lado é que é outro.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="col">
+      <div class="kick">como ficou de pé</div>
+      <h2>Três peças</h2>
+    </div>
+
+    <div class="piece">
+      <div>
+        <h3>Um host que responde como o Power BI</h3>
+        <p>Implementei as partes de <code>IVisualHost</code> que os visuais usam: gerenciador de seleção (clique, Ctrl+clique para somar, clicar de novo para limpar), construtor de <code>selectionId</code>, paleta, exportação de arquivos, janelas modais e o filtro JSON.</p>
+        <p>Cada chamada vira uma linha no registro ao lado do visual. Assim a demonstração também mostra o que o visual devolve ao relatório, que é a parte invisível de um visual bem feito.</p>
+        <p><code>filterRows</code> entende os três formatos de filtro que o Power BI usa: coluna e valores, tuplas (o organograma, com vários níveis) e condições de data (o calendário de período).</p>
+      </div>
+<pre><span class="c">// o visual pede um filtro; o host corta a base</span>
+<span class="f">applyJsonFilter</span>(filter, objectName, propertyName, action) {
+  <span class="f">onFilter</span>(action === <span class="s">1</span> ? <span class="k">null</span> : filter);   <span class="c">// 1 = remove</span>
+}
+
+onFilter: (filtro) =&gt; {
+  estado.rows = <span class="f">filterRows</span>(TODOS, filtro);
+  <span class="f">atualizarTudo</span>(<span class="k">this</span>);   <span class="c">// update() nos outros visuais</span>
+}</pre>
+    </div>
+
+    <div class="piece">
+      <div>
+        <h3>Um pacote que só existe como tipos</h3>
+        <p>O código dos visuais importa <code>powerbi-visuals-api</code>, mas esse pacote só tem tipos: dentro do Power BI, os enums usados em tempo de execução vêm do próprio host. Fora dele, o import quebra.</p>
+        <p>Um plugin do esbuild redireciona esse import para um arquivo com só os enums de que o código precisa. É a única costura entre os dois mundos.</p>
+      </div>
+<pre><span class="c">// build: troca o import por um shim</span>
+build.<span class="f">onResolve</span>({ filter: <span class="s">/^powerbi-visuals-api$/</span> },
+  () =&gt; ({ path: <span class="s">"harness/powerbi-shim.js"</span> }));
+
+<span class="c">// powerbi-shim.js</span>
+<span class="k">export default</span> {
+  FilterAction: { merge: <span class="s">0</span>, remove: <span class="s">1</span> },
+  VisualUpdateType: { Data: <span class="s">2</span>, Resize: <span class="s">4</span>, All: <span class="s">62</span> },
+  ...
+};</pre>
+    </div>
+
+    <div class="piece">
+      <div>
+        <h3>Uma base que é sempre a mesma</h3>
+        <p>Pessoas, vagas, datas e números saem de um gerador pseudoaleatório com semente fixa. Toda visita vê exatamente os mesmos dados.</p>
+        <p>Isso deixa a demonstração reproduzível, me permite escrever dicas de "clique aqui" sabendo o que vai aparecer e garante que nenhum dado real entra na página.</p>
+      </div>
+      <div>
+<pre><span class="c">// mesma semente, mesma base, toda vez</span>
+<span class="k">function</span> <span class="f">rng</span>(seed) {
+  <span class="k">let</span> a = seed &gt;&gt;&gt; <span class="s">0</span>;
+  <span class="k">return</span> () =&gt; {
+    a += <span class="s">0x6d2b79f5</span>;
+    <span class="k">let</span> t = a;
+    t = Math.<span class="f">imul</span>(t ^ (t &gt;&gt;&gt; <span class="s">15</span>), t | <span class="s">1</span>);
+    t ^= t + Math.<span class="f">imul</span>(t ^ (t &gt;&gt;&gt; <span class="s">7</span>), t | <span class="s">61</span>);
+    <span class="k">return</span> ((t ^ (t &gt;&gt;&gt; <span class="s">14</span>)) &gt;&gt;&gt; <span class="s">0</span>) / <span class="s">4294967296</span>;
+  };
+}</pre>
+        <div class="note"><b>De ponta a ponta:</b> um script copia o código dos visuais, troca os nomes internos por termos genéricos, compila o LESS, registra as 16 classes e empacota tudo num bundle só, publicado como página estática.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="col">
+      <div class="kick">escolhas</div>
+      <h2>Por que assim</h2>
+    </div>
+    <div class="choices">
+      <div><h3>Trocar o host, não o visual</h3>Com o imitador, atualizar a demonstração é rodar o build de novo. Não existe uma segunda versão para manter.</div>
+      <div><h3>Painel de formatação de verdade</h3>Ele é desenhado a partir do modelo que cada visual expõe. Mexer num controle grava em <code>metadata.objects</code> e chama <code>update()</code>, como no Power BI.</div>
+      <div><h3>Semente fixa</h3>Reprodutível, sem dado real e sem servidor: a base nasce no navegador.</div>
+      <div><h3>esbuild e página estática</h3>Um bundle só, sem framework na página e hospedagem grátis no GitHub Pages.</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="big">O melhor jeito de entender é clicar. <a href="./">Abrir a demonstração →</a></div>
+    <p>Danilo Honda. Todos os dados mostrados nesta página e na demonstração são fictícios.</p>
+    <p><a href="https://danilohonda.github.io/portifolio/">← voltar ao portfólio</a></p>
+  </div>
+</footer>
+
+</body>
+</html>
